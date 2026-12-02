@@ -1,0 +1,5 @@
+- `apps/api/src/modules/<domain>/`: `controller`, `service`, `repository`, `dto`, `policies` (authorization), `events`. Domains: `identity`, `org`, `scheduling`, `questions`, `assessment`, `attempts`, `grading`, `proctoring`, `coding`, `llm`, `analytics`, `notifications`, `audit`, `admin`.
+- Cross-module calls go through exported service interfaces, never through another module's repository.
+- `packages/shared` holds every request, response and event schema. The web app imports types from here only.
+- Every module has a `README.md` stating its responsibilities, invariants and the edge-case IDs it covers.
+- Feature flags in the database for risky features (webcam, SEB enforcement, coding contests) so they can be switched off during an exam without redeploying.

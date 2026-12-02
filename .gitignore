@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Prisma
+apps/api/prisma/migrations/*/migration_lock.toml
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+*.swp
+
+# Test
+coverage/
+.playwright/
+test-results/
+playwright-report/
+
+# Cache
+.dep-age-cache/
+infra/.dep-age-cache/
+*.tsbuildinfo
+
+# k6 results (keep .json committed in infra/load-results)
+infra/load-results/*.csv
+
+# Vitest
+vitest.d.ts

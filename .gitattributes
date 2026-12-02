@@ -1,0 +1,18 @@
+# Enforce LF line endings in the repository
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+
+# Prisma lock file
+prisma/migrations/migration_lock.toml -diff

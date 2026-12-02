@@ -1,0 +1,13 @@
+- Monorepo with pnpm workspaces: `apps/web`, `apps/api`, `apps/worker`, `packages/shared` (Zod schemas, types, constants), `infra/`.
+- Node.js LTS, TypeScript with `strict` and `noUncheckedIndexedAccess`. Pin exact dependency versions in the lockfile. Prefer well-maintained packages; do not use a package version published in the last 14 days.
+- Backend: NestJS on the Fastify adapter. Modular monolith with clear module boundaries. Validation with Zod at every boundary. OpenAPI generated from the schemas.
+- Database: PostgreSQL (current stable major, not a brand-new release), Prisma for schema and migrations (forward-only migrations), `pgvector` for retrieval. Raw SQL allowed for hot paths and always parameterised.
+- Jobs: `pg-boss` in the worker app (scheduled releases, auto-submit, email, report generation, LLM generation, similarity analysis, retention cleanup). Jobs must be idempotent.
+- Realtime: WebSocket gateway for heartbeat and live invigilator view, with automatic fallback to HTTP long-polling when WebSocket is blocked.
+- Frontend: React and Vite, TanStack Router and Query, React Hook Form with Zod resolvers, Tailwind CSS with design tokens, Radix UI primitives (restyled to the design system), Monaco editor (lazy loaded), MediaPipe face detection (model files self-hosted, lazy loaded), `idb` for the offline answer queue, `vite-plugin-pwa`. All fonts and assets self-hosted; no third-party CDN at runtime.
+- Code execution: self-hosted Judge0 CE on a separate host, reached over a private network with an auth token. No student code ever runs on the app host.
+- LLM: `LlmProvider` interface with implementations for Ollama (production) and any OpenAI-compatible endpoint (development). Structured JSON output only, validated with Zod, with bounded retries.
+- Storage: `StorageProvider` interface, local encrypted volume by default, S3-compatible optional. Retention jobs delete expired evidence.
+- Deployment: Docker Compose, Caddy for TLS and reverse proxy, Postgres with nightly `pg_dump` plus off-host encrypted copy, documented restore script. CI with GitHub Actions: lint, typecheck, unit, integration, e2e, dependency audit.
+- Testing: Vitest, Supertest, Testcontainers (real Postgres), Playwright, k6 for load. Every task in a spec ships with tests.
+- Conventions: all timestamps `timestamptz` in UTC, displayed in IST. UUIDv7 primary keys. Money-like or score values stored as integers (marks in hundredths). No business logic in controllers.

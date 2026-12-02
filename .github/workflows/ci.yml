@@ -1,0 +1,164 @@
+name: CI
+
+# Permissions: principle of least privilege.
+# Individual jobs add write permissions only where needed.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel in-progress runs for the same branch on new pushes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and format check
+    runs-on: ubuntu-24.04
+    steps:
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      # pnpm/action-setup v6.1.1 — reads packageManager field from package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+
+      # actions/setup-node v4.4.0 — reads .nvmrc for Node version
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+  typecheck:
+    name: TypeScript type check
+    runs-on: ubuntu-24.04
+    needs: lint
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm tsc
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    needs: typecheck
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run unit tests
+        run: pnpm test:unit
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-24.04
+    needs: unit
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: smvec_owner
+          POSTGRES_PASSWORD: smvec_dev_pass
+          POSTGRES_DB: smvec_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run integration tests
+        run: pnpm test:integration
+        env:
+          DATABASE_URL: postgresql://smvec_owner:smvec_dev_pass@localhost:5432/smvec_test
+          MIGRATION_DATABASE_URL: postgresql://smvec_owner:smvec_dev_pass@localhost:5432/smvec_test
+          READONLY_DATABASE_URL: postgresql://smvec_owner:smvec_dev_pass@localhost:5432/smvec_test
+          DATABASE_SUPERUSER_URL: postgresql://smvec_owner:smvec_dev_pass@localhost:5432/smvec_test
+          NODE_ENV: test
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    needs: integration
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run e2e placeholder (real tests added in TASK-13)
+        # Verifies Playwright is correctly installed and can launch a browser.
+        # Real page tests are added in TASK-13 (design tokens, app shell).
+        run: |
+          node -e "
+            const { chromium } = require('@playwright/test');
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage();
+              await page.goto('about:blank');
+              console.log('Playwright OK — browser launched successfully.');
+              await browser.close();
+            })().catch(e => { console.error(e); process.exit(1); });
+          "
+
+  dep-audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    needs: unit
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Security audit (High/Critical CVEs)
+        run: pnpm audit --audit-level=high
+      - name: Dependency age check
+        # Primary guard: minimumReleaseAge: 20160 in pnpm-workspace.yaml (enforced at install).
+        # This script provides an audit log and validates the lockfile post-install.
+        run: pnpm deps:check-age
+        env:
+          DEP_AGE_TIMEOUT_MS: "20000"
+          DEP_AGE_RETRIES: "3"

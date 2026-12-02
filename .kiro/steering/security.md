@@ -1,0 +1,12 @@
+- Target OWASP ASVS 5.0 Level 2, with stricter handling for authentication, exam attempt, admin and judge components.
+- Passwords: Argon2id. Sessions: httpOnly, Secure, SameSite cookies with rotation; CSRF protection on state-changing routes; short idle timeout outside exams, session kept alive by heartbeat during exams.
+- Authorization: deny by default, role plus resource ownership checks in a policy layer, tested with a permission matrix test suite.
+- Answer keys, explanations and unpublished questions are never returned by any student-facing endpoint. Student papers are served per attempt only.
+- Rate limits per IP and per account on login, answer save, submission and LLM endpoints. Account lockout with backoff.
+- Strict CSP, `X-Content-Type-Options`, `Referrer-Policy`, frame-ancestors none, no inline scripts.
+- Untrusted content: uploaded study materials and LLM output are treated as data. Prompts must resist injection (materials delimited and labelled as untrusted; model output never executed or trusted; HTML sanitised; Markdown and math rendered through a safe renderer).
+- Judge: no network, non-root, CPU, wall-clock, memory, process, file-size and output limits, disposable sandboxes, separate host and network segment, judge cannot reach the database.
+- SEB validation: verify the Config Key or Browser Exam Key hash sent by SEB against the exam's expected value, computed against the exact request URL. Never rely on the User-Agent.
+- Secrets only in environment variables or Docker secrets. Dependency audit in CI. No secrets in logs. Structured logs with request IDs.
+- Audit log is append-only; each row stores a hash of the previous row (hash chain) so tampering is detectable.
+- Data retention defaults (configurable): proctoring snapshots 60 days after results are final; event logs 180 days; question and result data retained per department policy.

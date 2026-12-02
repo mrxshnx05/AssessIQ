@@ -1,0 +1,46 @@
+{
+  "name": "smvec-assess",
+  "private": true,
+  "version": "0.0.1",
+  "description": "SMVEC examination and coding-contest platform",
+  "packageManager": "pnpm@12.24.0",
+  "engines": {
+    "node": ">=26.13.0 <27",
+    "pnpm": ">=12.24.0 <13"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "tsc": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "vitest run --config vitest.config.unit.ts",
+    "test:integration": "vitest run --config vitest.config.integration.ts",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test --config playwright.a11y.config.ts",
+    "test:load:baseline": "k6 run infra/k6/baseline.js",
+    "test:load:login-storm": "k6 run infra/k6/login-storm.js",
+    "openapi:generate": "ts-node apps/api/src/cli/generate-openapi.ts",
+    "audit:verify-chain": "ts-node apps/api/src/cli/verify-audit-chain.ts",
+    "spec:check": "node infra/scripts/spec-check.mjs",
+    "deps:check-age": "node infra/scripts/check-dep-age.mjs",
+    "db:migrate": "dotenv -e .env -- prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "db:seed": "dotenv -e .env -- ts-node apps/api/prisma/seed.ts",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.1",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.0",
+    "vitest": "5.1.0",
+    "yaml": "2.9.1"
+  }
+}

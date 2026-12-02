@@ -1,0 +1,13 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Supply-chain protection: packages must be at least 14 days old before install.
+# 14 days = 20160 minutes. pnpm 11+ supports this natively (pnpm 11+).
+minimumReleaseAge: 20160
+
+# Allow build scripts for packages that require native compilation.
+# pnpm 12 blocks all lifecycle scripts by default; explicitly allowlist here.
+# esbuild: downloads the correct native binary during postinstall.
+allowBuilds:
+  esbuild: true
