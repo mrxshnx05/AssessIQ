@@ -15,7 +15,7 @@ An examination and coding-contest platform for Sri Manakula Vinayagar Engineerin
 pnpm install
 
 # Start the full dev stack (Postgres 18, API, Worker, Web, Mailpit)
-docker compose -f infra/docker-compose.dev.yml up -d
+docker compose --project-directory . --env-file .env -f infra/docker-compose.dev.yml up -d --build
 
 # Run database migrations
 pnpm db:migrate

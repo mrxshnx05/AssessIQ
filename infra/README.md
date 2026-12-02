@@ -55,3 +55,36 @@ Run this after any database restore to confirm integrity.
 ## Load results
 
 k6 load test results are stored in `infra/load-results/`. JSON files are committed; CSV files are gitignored.
+
+## Dev stack (docker-compose)
+
+Five services: Postgres 18 (pgvector), API, Worker, Web, Mailpit.
+
+```bash
+# 1. Create .env from the example and generate secrets:
+cp .env.example .env
+# PowerShell: -join ((1..64) | % { [char]((97..122) | Get-Random) })   # or use openssl
+# openssl rand -hex 32   (SESSION_SECRET and CSRF_SECRET)
+
+# 2. Start the stack (run from the repository root)
+docker compose --project-directory . --env-file .env -f infra/docker-compose.dev.yml up -d
+
+# 3. Verify
+curl http://localhost:3000/health   # {"status":"ok","version":"0.0.1",...}
+curl http://localhost:3000/ready     # {"checks":{"db":"ok","queue":"ok"}}
+# Mailpit UI: http://localhost:8025
+
+# 4. Stop
+docker compose -f infra/docker-compose.dev.yml down
+```
+
+Notes:
+
+- The API's `/ready` returns 200 only after the worker has started at least
+  once (it creates the `pg_boss` schema on start).
+- Postgres data persists in the `smvec-pgdata` volume; remove it with
+  `docker compose -f infra/docker-compose.dev.yml down -v` when you want a
+  clean database.
+- Postgres is exposed on `localhost:5432` (postgres/postgres, db
+  `smvec_dev`) for migrations and psql access. Role separation
+  (`smvec_owner` / `smvec_app` / `smvec_readonly`) arrives with TASK-03.

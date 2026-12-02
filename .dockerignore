@@ -1,0 +1,11 @@
+# Keep image contexts clean; host node_modules (Windows junctions for pnpm)
+# must never be copied into Linux images.
+**/node_modules
+**/dist
+**/.git
+.env
+.env.*
+!.env.example
+coverage
+*.log
+web-build.log

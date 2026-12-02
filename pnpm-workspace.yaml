@@ -9,5 +9,10 @@ minimumReleaseAge: 20160
 # Allow build scripts for packages that require native compilation.
 # pnpm 12 blocks all lifecycle scripts by default; explicitly allowlist here.
 # esbuild: downloads the correct native binary during postinstall.
+# protobufjs / ssh2 / cpu-features: postinstall scripts of transitive deps
+# (testcontainers, pg) required for runtime correctness.
 allowBuilds:
+  cpu-features: true
   esbuild: true
+  protobufjs: true
+  ssh2: true

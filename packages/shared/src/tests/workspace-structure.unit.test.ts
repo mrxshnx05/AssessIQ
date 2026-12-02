@@ -2,7 +2,8 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
 
-const ROOT = join(import.meta.dirname, "../../../../");
+// Vitest runs from the repository root (all config files live there).
+const ROOT = process.cwd();
 
 describe("Monorepo structure (REQ-1.1)", () => {
   it("pnpm-workspace.yaml declares workspace packages covering apps/* and packages/*", () => {

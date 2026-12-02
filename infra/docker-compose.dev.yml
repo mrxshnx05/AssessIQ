@@ -1,0 +1,90 @@
+# Dev stack: Postgres 18 (pgvector), API, Worker, Web, Mailpit.
+# Usage: docker compose -f infra/docker-compose.dev.yml up -d
+# Requires a .env file next to the repo root (see .env.example).
+name: smvec
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: smvec-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: smvec_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      # PG 18+ layout: mount the parent dir, not /var/lib/postgresql/data
+      - smvec-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smvec_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: smvec-api
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/smvec_dev
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env}
+      CSRF_SECRET: ${CSRF_SECRET:?CSRF_SECRET must be set in .env}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: noreply@smvec.edu
+      LOG_LEVEL: info
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    container_name: smvec-worker
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/smvec_dev
+      LOG_LEVEL: info
+      WORKER_CONCURRENCY: 5
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env}
+      CSRF_SECRET: ${CSRF_SECRET:?CSRF_SECRET must be set in .env}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: noreply@smvec.edu
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: smvec-web
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.23
+    container_name: smvec-mailpit
+    ports:
+      - "8025:8025" # web UI
+      - "1025:1025" # SMTP
+    restart: unless-stopped
+
+volumes:
+  smvec-pgdata:

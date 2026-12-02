@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "description": "SMVEC examination and coding-contest platform",
+  "type": "module",
   "packageManager": "pnpm@12.24.0",
   "engines": {
     "node": ">=26.13.0 <27",
@@ -13,7 +14,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "tsc": "tsc --noEmit -p tsconfig.json",
+    "tsc": "tsc -b",
     "test:unit": "vitest run --config vitest.config.unit.ts",
     "test:integration": "vitest run --config vitest.config.integration.ts",
     "test:e2e": "playwright test",
