@@ -1,4 +1,4 @@
-# Edge-Case Register
+git push -u origin main# Edge-Case Register
 
 Every requirement in every spec must cite the IDs it covers. Every ID must map to at least one automated test or a documented manual test.
 
