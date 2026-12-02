@@ -1,4 +1,4 @@
-# SMVEC Assess
+# AssessIQ
 
 An examination and coding-contest platform for Sri Manakula Vinayagar Engineering College (SMVEC).
 
